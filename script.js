@@ -15,7 +15,7 @@ if (hero) {
   const oldVisual = hero.querySelector('.avatar-stage');
   if (oldVisual) oldVisual.outerHTML = `<div class="hero-visual">
     <div class="video-stage">
-      <video id="fold-video" muted playsinline preload="auto"><source src="首页互动视频.mp4?v=20260905-3" type="video/mp4"></video>
+      <video id="fold-video" muted playsinline preload="auto"><source src="首页互动视频.mp4?v=20260920" type="video/mp4"></video>
     </div>
     <div class="hand-console">
       <div class="camera-frame"><video id="hand-camera" autoplay playsinline muted></video><canvas id="hand-canvas"></canvas><span class="camera-label">LIVE HAND TRACKING</span></div>
@@ -69,7 +69,7 @@ async function initHands() {
   }
   const ctx = handCanvas.getContext('2d');
   const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
-  hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: .65, minTrackingConfidence: .6 });
+  hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: .65, minTrackingConfidence: .6 });
   let targetProgress = 0, currentProgress = 0, hasHand = false, lastSeek = 0;
   hands.onResults((results) => {
     handCanvas.width = cameraVideo.videoWidth || 640; handCanvas.height = cameraVideo.videoHeight || 360;
@@ -99,4 +99,6 @@ async function initHands() {
   camera.start();
 }
 
-initHands().catch(() => { if (gestureLabel) gestureLabel.textContent = '摄像头或手势识别不可用'; window.__handsStarted = false; });
+const startHands = () => initHands().catch(() => { if (gestureLabel) gestureLabel.textContent = '摄像头或手势识别不可用'; window.__handsStarted = false; });
+if ('requestIdleCallback' in window) requestIdleCallback(startHands, { timeout: 1600 });
+else setTimeout(startHands, 600);
