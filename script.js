@@ -64,7 +64,6 @@ async function initHands() {
   window.__handsStarted = true;
   if (!window.Hands) {
     gestureLabel.textContent = '正在加载手势组件';
-    await loadScript('vendor/mediapipe/camera_utils/camera_utils.js');
     await loadScript('vendor/mediapipe/drawing_utils/drawing_utils.js');
     await loadScript('vendor/mediapipe/hands/hands.js');
   }
@@ -72,6 +71,7 @@ async function initHands() {
   gestureLabel.textContent = '正在加载手势模型';
   const hands = new Hands({ locateFile: (file) => `vendor/mediapipe/hands/${file}` });
   hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: .65, minTrackingConfidence: .6 });
+  if (typeof hands.initialize === 'function') await hands.initialize();
   let targetProgress = 0, currentProgress = 0, hasHand = false, lastSeek = 0;
   hands.onResults((results) => {
     handCanvas.width = cameraVideo.videoWidth || 640; handCanvas.height = cameraVideo.videoHeight || 360;
@@ -97,9 +97,22 @@ async function initHands() {
   syncVideo();
   gestureLabel.textContent = '等待摄像头授权';
   const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: false });
-  cameraVideo.srcObject = stream; await cameraVideo.play();
-  const camera = new Camera(cameraVideo, { onFrame: async () => hands.send({ image: cameraVideo }), width: 640, height: 360 });
-  camera.start();
+  cameraVideo.srcObject = stream;
+  if (cameraVideo.readyState < 1) await new Promise((resolve) => cameraVideo.addEventListener('loadedmetadata', resolve, { once: true }));
+  await cameraVideo.play();
+  gestureLabel.textContent = '摄像头已连接 · 正在识别';
+  let processing = false, stopped = false;
+  const processFrame = async () => {
+    if (stopped) return;
+    if (!processing && cameraVideo.readyState >= 2) {
+      processing = true;
+      try { await hands.send({ image: cameraVideo }); }
+      catch (error) { stopped = true; throw error; }
+      finally { processing = false; }
+    }
+    if (!stopped) requestAnimationFrame(processFrame);
+  };
+  processFrame();
 }
 
 const startHands = () => initHands().catch((error) => {
