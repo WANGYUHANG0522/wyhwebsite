@@ -63,12 +63,14 @@ async function initHands() {
   if (!foldVideo || !cameraVideo || !handCanvas || window.__handsStarted) return;
   window.__handsStarted = true;
   if (!window.Hands) {
-    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js');
-    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js');
-    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js');
+    gestureLabel.textContent = '正在加载手势组件';
+    await loadScript('vendor/mediapipe/camera_utils/camera_utils.js');
+    await loadScript('vendor/mediapipe/drawing_utils/drawing_utils.js');
+    await loadScript('vendor/mediapipe/hands/hands.js');
   }
   const ctx = handCanvas.getContext('2d');
-  const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+  gestureLabel.textContent = '正在加载手势模型';
+  const hands = new Hands({ locateFile: (file) => `vendor/mediapipe/hands/${file}` });
   hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: .65, minTrackingConfidence: .6 });
   let targetProgress = 0, currentProgress = 0, hasHand = false, lastSeek = 0;
   hands.onResults((results) => {
@@ -93,12 +95,17 @@ async function initHands() {
     requestAnimationFrame(syncVideo);
   };
   syncVideo();
+  gestureLabel.textContent = '等待摄像头授权';
   const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: false });
   cameraVideo.srcObject = stream; await cameraVideo.play();
   const camera = new Camera(cameraVideo, { onFrame: async () => hands.send({ image: cameraVideo }), width: 640, height: 360 });
   camera.start();
 }
 
-const startHands = () => initHands().catch(() => { if (gestureLabel) gestureLabel.textContent = '摄像头或手势识别不可用'; window.__handsStarted = false; });
-if ('requestIdleCallback' in window) requestIdleCallback(startHands, { timeout: 1600 });
-else setTimeout(startHands, 600);
+const startHands = () => initHands().catch((error) => {
+  console.error('Hand tracking failed:', error);
+  if (gestureLabel) gestureLabel.innerHTML = '手势识别加载失败 <button id="retry-hands" type="button">重新加载</button>';
+  window.__handsStarted = false;
+  document.querySelector('#retry-hands')?.addEventListener('click', startHands, { once: true });
+});
+startHands();
