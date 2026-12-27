@@ -63,14 +63,14 @@ async function initHands() {
   if (!foldVideo || !cameraVideo || !handCanvas || window.__handsStarted) return;
   window.__handsStarted = true;
   if (!window.Hands) {
-    gestureLabel.textContent = '正在加载手势组件';
-    await loadScript(new URL('vendor/mediapipe/drawing_utils/drawing_utils.js', document.baseURI).href);
-    await loadScript(new URL('vendor/mediapipe/hands/hands.js', document.baseURI).href);
+    gestureLabel.textContent = '正在加载手势识别';
+    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js');
   }
   const ctx = handCanvas.getContext('2d');
-  gestureLabel.textContent = '正在加载手势模型';
-  const hands = new Hands({ locateFile: (file) => new URL(`vendor/mediapipe/hands/${file}`, document.baseURI).href });
-  hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: .65, minTrackingConfidence: .6 });
+  const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+  hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: .65, minTrackingConfidence: .6 });
   let targetProgress = 0, currentProgress = 0, hasHand = false, lastSeek = 0;
   hands.onResults((results) => {
     handCanvas.width = cameraVideo.videoWidth || 640; handCanvas.height = cameraVideo.videoHeight || 360;
@@ -94,35 +94,15 @@ async function initHands() {
     requestAnimationFrame(syncVideo);
   };
   syncVideo();
-  gestureLabel.textContent = '正在连接摄像头';
   const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: false });
   cameraVideo.srcObject = stream;
-  if (cameraVideo.readyState < 1) await new Promise((resolve) => cameraVideo.addEventListener('loadedmetadata', resolve, { once: true }));
   await cameraVideo.play();
-  gestureLabel.textContent = '摄像头已连接 · 正在初始化模型';
-  let processing = false, stopped = false;
-  const processFrame = async () => {
-    if (stopped) return;
-    if (!processing && cameraVideo.readyState >= 2) {
-      processing = true;
-      try { await hands.send({ image: cameraVideo }); }
-      catch (error) {
-        stopped = true;
-        console.error('Hand frame processing failed:', error);
-        gestureLabel.innerHTML = '模型初始化失败 <button id="retry-hands-frame" type="button">重新加载页面</button>';
-        document.querySelector('#retry-hands-frame')?.addEventListener('click', () => location.reload(), { once: true });
-      }
-      finally { processing = false; }
-    }
-    if (!stopped) requestAnimationFrame(processFrame);
-  };
-  processFrame();
+  const camera = new Camera(cameraVideo, { onFrame: async () => hands.send({ image: cameraVideo }), width: 640, height: 360 });
+  camera.start();
 }
 
-const startHands = () => initHands().catch((error) => {
+initHands().catch((error) => {
   console.error('Hand tracking failed:', error);
-  if (gestureLabel) gestureLabel.innerHTML = '手势识别加载失败 <button id="retry-hands" type="button">重新加载</button>';
+  if (gestureLabel) gestureLabel.textContent = '手势识别暂不可用';
   window.__handsStarted = false;
-  document.querySelector('#retry-hands')?.addEventListener('click', startHands, { once: true });
 });
-startHands();
