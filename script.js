@@ -64,12 +64,12 @@ async function initHands() {
   window.__handsStarted = true;
   if (!window.Hands) {
     gestureLabel.textContent = '正在加载手势识别';
-    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js');
-    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js');
-    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js');
+    await loadScript(new URL('vendor/mediapipe/camera_utils/camera_utils.js', document.baseURI).href);
+    await loadScript(new URL('vendor/mediapipe/drawing_utils/drawing_utils.js', document.baseURI).href);
+    await loadScript(new URL('vendor/mediapipe/hands/hands.js', document.baseURI).href);
   }
   const ctx = handCanvas.getContext('2d');
-  const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+  const hands = new Hands({ locateFile: (file) => new URL(`vendor/mediapipe/hands/${file}`, document.baseURI).href });
   hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: .65, minTrackingConfidence: .6 });
   let targetProgress = 0, currentProgress = 0, hasHand = false, lastSeek = 0;
   hands.onResults((results) => {
