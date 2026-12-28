@@ -62,12 +62,7 @@ function loadScript(src) {
 async function initHands() {
   if (!foldVideo || !cameraVideo || !handCanvas || window.__handsStarted) return;
   window.__handsStarted = true;
-  if (!window.Hands) {
-    gestureLabel.textContent = '正在加载手势识别';
-    await loadScript(new URL('vendor/mediapipe/camera_utils/camera_utils.js', document.baseURI).href);
-    await loadScript(new URL('vendor/mediapipe/drawing_utils/drawing_utils.js', document.baseURI).href);
-    await loadScript(new URL('vendor/mediapipe/hands/hands.js', document.baseURI).href);
-  }
+  if (!window.Hands || !window.Camera || !window.drawConnectors) throw new Error('MediaPipe components unavailable');
   const ctx = handCanvas.getContext('2d');
   const hands = new Hands({ locateFile: (file) => new URL(`vendor/mediapipe/hands/${file}`, document.baseURI).href });
   hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: .65, minTrackingConfidence: .6 });
