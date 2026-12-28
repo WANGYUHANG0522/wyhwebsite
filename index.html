@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>王宇航 / Personal Website</title>
 <link rel="stylesheet" href="styles.css">
-<link rel="preload" href="首页互动视频.mp4?v=20260920" as="video" type="video/mp4">
+<link rel="preload" href="vendor/mediapipe/hands/hands_solution_packed_assets.data" as="fetch" crossorigin>
+<link rel="preload" href="vendor/mediapipe/hands/hands_solution_simd_wasm_bin.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="preload" href="vendor/mediapipe/hands/hand_landmark_lite.tflite" as="fetch" crossorigin>
+<link rel="preload" href="vendor/mediapipe/hands/hands.binarypb" as="fetch" crossorigin>
 </head>
 <body>
 <header class="topbar">
@@ -183,7 +186,7 @@
 </script>
 <script src="vendor/mediapipe/hands/hands.js?v=0.4.1675469240">
 </script>
-<script src="script.js?v=20261227-hands-static">
+<script src="script.js?v=20261227-hands-preload">
 </script>
 </body>
 </html>

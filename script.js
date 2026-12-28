@@ -65,7 +65,7 @@ async function initHands() {
   if (!window.Hands || !window.Camera || !window.drawConnectors) throw new Error('MediaPipe components unavailable');
   const ctx = handCanvas.getContext('2d');
   const hands = new Hands({ locateFile: (file) => new URL(`vendor/mediapipe/hands/${file}`, document.baseURI).href });
-  hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: .65, minTrackingConfidence: .6 });
+  hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: .6, minTrackingConfidence: .55 });
   let targetProgress = 0, currentProgress = 0, hasHand = false, lastSeek = 0;
   hands.onResults((results) => {
     handCanvas.width = cameraVideo.videoWidth || 640; handCanvas.height = cameraVideo.videoHeight || 360;
@@ -92,6 +92,7 @@ async function initHands() {
   const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: false });
   cameraVideo.srcObject = stream;
   await cameraVideo.play();
+  gestureLabel.textContent = '摄像头已连接 · 正在初始化识别';
   const camera = new Camera(cameraVideo, { onFrame: async () => hands.send({ image: cameraVideo }), width: 640, height: 360 });
   camera.start();
 }
